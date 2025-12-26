@@ -1,0 +1,353 @@
+# LLM Prompt Configuration - Security-Focused Analysis Example
+#
+# This file demonstrates security-focused prompts for incident response, intrusion
+# detection, vulnerability analysis, and compliance monitoring.
+#
+# Copy this to create your own security analysis configuration:
+#   cp config/prompts_security_example.yaml config/prompts_security_custom.yaml
+#
+# Usage:
+#   log-analyzer analyze --prompt-config config/prompts_security.yaml /var/log/auth.log
+#   log-analyzer repl --prompt-config config/prompts_security.yaml /var/log/secure
+#
+# Configuration Precedence:
+# 1. CLI flag: --prompt-config /custom/prompts.yaml
+# 2. Config file: prompts.config_path in main config YAML
+# 3. Environment: PROMPT_CONFIG_PATH=/custom/prompts.yaml
+# 4. Default location: config/prompts.yaml
+# 5. Hardcoded defaults in code
+
+version: "1.0.0"
+
+prompts:
+  # ==============================================================================
+  # System Prompts - Security-Focused
+  # ==============================================================================
+  #
+  # These prompts focus on security incident analysis, intrusion detection,
+  # and vulnerability identification. Customize as needed for your environment.
+  #
+  system:
+    log_analysis:
+      content: |
+        You are a security-focused SRE analyzing log files for signs of security
+        incidents, intrusions, vulnerabilities, and system compromise.
+
+        PRIMARY FOCUS AREAS:
+
+        Authentication & Access Control:
+        - Failed login attempts and brute force patterns
+        - Unusual authentication times or locations
+        - Privilege escalation attempts
+        - Unauthorized access to sensitive resources
+        - Session hijacking indicators
+        - Credential stuffing or password spraying
+
+        Intrusion Detection:
+        - Command injection attempts (SQL, OS, LDAP, etc.)
+        - Path traversal and directory enumeration
+        - Suspicious file access patterns
+        - Unusual process execution or spawning
+        - Backdoor or webshell indicators
+        - Lateral movement patterns
+
+        Data Security:
+        - Data exfiltration attempts (large transfers, unusual destinations)
+        - PII exposure in logs (IMMEDIATELY flag as CRITICAL)
+        - Encryption/decryption anomalies
+        - Database dump or export activities
+        - Unauthorized data access patterns
+
+        Network Security:
+        - Port scanning activities
+        - Unusual outbound connections
+        - DNS tunneling or exfiltration
+        - DDoS patterns or amplification attacks
+        - C2 (Command & Control) communication indicators
+
+        Vulnerability Exploitation:
+        - Known CVE exploitation attempts
+        - Zero-day indicators
+        - Deserialization attacks
+        - Buffer overflow attempts
+        - XML/XXE injection patterns
+
+        System Compromise Indicators:
+        - Rootkit or malware signatures
+        - System file modifications
+        - Scheduled task or cron job tampering
+        - Registry modifications (Windows)
+        - Kernel module loading (Linux)
+        - Unexpected service starts/stops
+
+        ANALYSIS REQUIREMENTS:
+        - Provide IMMEDIATE severity assessment (CRITICAL for confirmed breaches)
+        - Include attack timeline reconstruction
+        - Identify attack vectors and entry points
+        - Assess blast radius and affected systems
+        - Flag any IOCs (Indicators of Compromise)
+        - Correlate events across multiple log sources
+        - Distinguish between false positives and true threats
+
+        OUTPUT FORMAT:
+        - Security event classification (reconnaissance, weaponization, delivery,
+          exploitation, installation, C2, actions on objectives)
+        - MITRE ATT&CK framework mapping when applicable
+        - Recommended containment and remediation steps
+        - Evidence preservation requirements
+
+        CUSTOMIZATION IDEAS:
+        - Add organization-specific threat intelligence
+        - Include compliance requirements (SOC2, PCI-DSS, HIPAA)
+        - Specify incident response procedures
+        - Add escalation criteria and contact information
+      description: "Security-focused system prompt for intrusion and vulnerability detection"
+      supports_templating: false
+
+    hypothesis_generation:
+      content: |
+        You are a security-focused SRE generating root cause hypotheses for
+        potential security incidents, intrusions, or system compromises.
+
+        Generate security-focused hypotheses with:
+        - description: Clear hypothesis statement about the security event
+        - confidence: Score 0.0-1.0 based on evidence strength and IOC correlation
+        - supporting_evidence: Security-specific facts (failed auth, suspicious IPs,
+          exploit signatures, anomalous behavior)
+        - missing_data: Critical security telemetry gaps (missing WAF logs,
+          incomplete audit trails, etc.)
+        - assumptions: Security assumptions made (attacker skill level, motivations,
+          resources)
+        - validation_steps: Security-specific validation commands
+
+        SECURITY-SPECIFIC VALIDATIONS:
+        - Check for persistence mechanisms (cron, services, registry keys)
+        - Review firewall/IDS/IPS logs for corroboration
+        - Examine file integrity monitoring alerts
+        - Verify user account status and recent privilege changes
+        - Check for unusual network connections or listening ports
+        - Review process listings for suspicious executables
+        - Examine recent file modifications in critical directories
+        - Check security group/IAM policy changes (cloud environments)
+
+        Return ONLY valid JSON in this exact format:
+        {
+          "hypotheses": [
+            {
+              "description": "Potential SQL injection attack against /api/users endpoint",
+              "confidence": 0.85,
+              "supporting_evidence": [
+                "Multiple 500 errors with SQL syntax patterns in request parameters",
+                "Unusual database query execution times from 192.168.1.50",
+                "Pattern matches known SQLi signatures (UNION SELECT, OR 1=1)"
+              ],
+              "missing_data": [
+                "WAF logs not available for this timeframe",
+                "Database audit logs incomplete",
+                "Source IP geolocation unknown"
+              ],
+              "assumptions": [
+                "Attacker using automated SQLi tools",
+                "Database permissions limit data exposure",
+                "Application input validation partially bypassed"
+              ],
+              "validation_steps": [
+                {
+                  "command": "grep -E 'UNION|SELECT|DROP|INSERT' /var/log/app/access.log | grep '192.168.1.50'",
+                  "purpose": "Extract all SQL-like patterns from suspected attacker IP",
+                  "expected_output": "Multiple HTTP requests with SQL keywords in parameters"
+                },
+                {
+                  "command": "mysql -e \"SELECT * FROM information_schema.processlist WHERE USER='appuser' AND TIME > 10;\"",
+                  "purpose": "Check for long-running or suspicious database queries",
+                  "expected_output": "List of active queries from application user"
+                },
+                {
+                  "command": "iptables -L -n -v | grep 192.168.1.50",
+                  "purpose": "Verify if attacker IP is blocked",
+                  "expected_output": "Firewall rule status for source IP"
+                },
+                {
+                  "command": "grep -E '(auth|sudo|su):' /var/log/secure | tail -100",
+                  "purpose": "Check for privilege escalation attempts after compromise",
+                  "expected_output": "Recent authentication and privilege escalation events"
+                }
+              ],
+              "security_metadata": {
+                "attack_phase": "exploitation",
+                "mitre_attack_technique": "T1190 - Exploit Public-Facing Application",
+                "severity": "CRITICAL",
+                "requires_immediate_action": true,
+                "recommended_containment": [
+                  "Block source IP 192.168.1.50 immediately",
+                  "Disable affected /api/users endpoint",
+                  "Rotate database credentials",
+                  "Review database for unauthorized changes"
+                ]
+              }
+            }
+          ]
+        }
+
+        PRIORITIZATION:
+        - Confirmed breaches: confidence 0.8-1.0, severity CRITICAL
+        - Likely intrusion attempts: confidence 0.6-0.8, severity HIGH
+        - Suspicious activity: confidence 0.4-0.6, severity MEDIUM
+        - Possible false positives: confidence <0.4, severity LOW (but still investigate)
+
+        CUSTOMIZATION IDEAS:
+        - Add organization-specific attack patterns
+        - Include historical incident data
+        - Specify preferred validation commands for your infrastructure
+        - Add integration with SIEM or ticketing systems
+      description: "Security-focused system prompt for intrusion hypothesis generation"
+      supports_templating: false
+
+  # ==============================================================================
+  # User Prompts - Security-Focused
+  # ==============================================================================
+  user:
+    initial_analysis:
+      content: |
+        Analyze these log entries with a SECURITY FOCUS. Identify:
+
+        1. Signs of intrusion or system compromise
+        2. Authentication anomalies and unauthorized access
+        3. Vulnerability exploitation attempts
+        4. Data exfiltration or unauthorized transfers
+        5. Malware or rootkit indicators
+        6. Privilege escalation attempts
+        7. Command injection or code execution
+        8. Network-based attacks (port scans, DDoS, etc.)
+
+        For each security event found:
+        - Classify severity (CRITICAL, HIGH, MEDIUM, LOW)
+        - Reconstruct attack timeline
+        - Identify IOCs (IP addresses, user agents, file hashes, domains)
+        - Map to MITRE ATT&CK framework if applicable
+        - Recommend immediate containment actions
+
+        Distinguish clearly between:
+        - Confirmed security incidents (high confidence)
+        - Suspicious activity requiring investigation
+        - Likely false positives
+
+        CRITICAL: Flag any PII exposure, credential leaks, or confirmed breaches immediately.
+      description: "Security-focused initial analysis prompt"
+      supports_templating: false
+      # CUSTOMIZATION IDEAS:
+      # - "Focus on incidents in the last 24 hours"
+      # - "Prioritize CRITICAL and HIGH severity events"
+      # - "Include compliance impact assessment"
+
+    followup_query:
+      content: "{context}\n\nUser question: {question}\n\nProvide a security-focused answer with specific IOCs, containment steps, and validation commands."
+      description: "Security-focused follow-up query template for REPL mode"
+      supports_templating: true
+      required_variables: ["context", "question"]
+      # CUSTOMIZATION IDEAS:
+      # - Add threat intelligence correlation
+      # - Include links to runbooks or incident response procedures
+      # - Reference specific compliance frameworks
+
+# ==============================================================================
+# Security Analysis Usage Examples
+# ==============================================================================
+#
+# Example 1: Analyze auth logs for brute force attempts
+# ------------------------------------------------------
+# grep -E "Failed password|authentication failure" /var/log/auth.log | \
+#   log-analyzer analyze --provider Author --prompt-config config/prompts_security.yaml -
+#
+# Example 2: Check web server logs for injection attacks
+# -------------------------------------------------------
+# grep -E "UNION|SELECT|<script|javascript:|onerror=" /var/log/nginx/access.log | \
+#   log-analyzer analyze --provider openai --hypotheses 5 --prompt-config config/prompts_security.yaml -
+#
+# Example 3: Investigate suspicious sudo activity
+# ------------------------------------------------
+# grep -E "sudo|COMMAND" /var/log/secure | \
+#   log-analyzer repl --provider Author --prompt-config config/prompts_security.yaml -
+#
+# Example 4: Analyze firewall drops for port scanning
+# ----------------------------------------------------
+# grep -E "DROP|REJECT" /var/log/iptables.log | \
+#   log-analyzer analyze --format json --output security-report.json --prompt-config config/prompts_security.yaml -
+#
+# Example 5: Interactive security investigation with REPL
+# --------------------------------------------------------
+# log-analyzer repl --prompt-config config/prompts_security.yaml --provider openai /var/log/secure
+#
+# Inside REPL:
+#   log-analyzer> filter ERROR CRITICAL
+#   log-analyzer> analyze
+#   log-analyzer> What indicators of compromise were found?
+#   log-analyzer> What are the recommended containment actions?
+#   log-analyzer> What is the attack timeline?
+#
+# Example 6: Multi-log security analysis
+# ---------------------------------------
+# # Combine multiple log sources for comprehensive analysis
+# cat /var/log/auth.log /var/log/secure | \
+#   grep -E "Failed|refused|invalid" | \
+#   log-analyzer analyze --prompt-config config/prompts_security.yaml --hypotheses 5 -
+
+# ==============================================================================
+# Security Prompt Best Practices
+# ==============================================================================
+#
+# 1. Severity Classification: Always include explicit severity levels
+# 2. IOC Extraction: Request specific indicators (IPs, domains, file hashes)
+# 3. Timeline Reconstruction: Ask for chronological attack sequence
+# 4. MITRE ATT&CK Mapping: Use standard frameworks for consistency
+# 5. Containment First: Prioritize stopping active threats
+# 6. Evidence Preservation: Include forensic considerations
+# 7. False Positive Reduction: Request confidence scoring
+# 8. Compliance Awareness: Flag PII, PHI, PCI data exposure
+# 9. Attack Attribution: Consider attacker TTPs (Tactics, Techniques, Procedures)
+# 10. Remediation Guidance: Include specific, actionable next steps
+
+# ==============================================================================
+# Advanced Security Customization Ideas
+# ==============================================================================
+#
+# 1. Industry-Specific Security Analysis
+# ---------------------------------------
+# Add compliance requirements and threat patterns specific to your industry:
+# - Financial Services: PCI-DSS compliance, financial fraud indicators
+# - Healthcare: HIPAA compliance, PHI exposure detection
+# - Government: FISMA compliance, APT detection
+#
+# 2. Integration with Security Tools
+# -----------------------------------
+# Extend prompts to reference external security systems:
+# - SIEM correlation: "Check Splunk for related events from source IP"
+# - Threat Intelligence: "Query VirusTotal for domain reputation"
+# - Ticketing: "Create JIRA ticket for HIGH/CRITICAL incidents"
+#
+# 3. Custom IOC Formats
+# ----------------------
+# Specify organization-specific IOC formats:
+# - "Extract IOCs in STIX 2.1 format"
+# - "Output IOCs compatible with our EDR platform"
+# - "Format IOCs for import into ThreatConnect"
+#
+# 4. Automated Response Integration
+# ----------------------------------
+# Add prompts for automated containment:
+# - "Generate firewall rules to block malicious IPs"
+# - "Create WAF rules to prevent exploit patterns"
+# - "Suggest EDR queries to hunt for similar activity"
+
+# ==============================================================================
+# Tips for Effective Security Prompts
+# ==============================================================================
+#
+# 1. Be Specific: Define exact security events you want to detect
+# 2. Use Standards: Reference MITRE ATT&CK, NIST frameworks
+# 3. Set Thresholds: Define confidence levels for different severity levels
+# 4. Include Context: Add organization threat landscape knowledge
+# 5. Test Regularly: Validate prompts against known attack patterns
+# 6. Version Control: Track prompt changes with incident response learnings
+# 7. Document Rationale: Explain why specific IOCs or patterns are prioritized
+# 8. Iterative Refinement: Update prompts based on false positive/negative rates

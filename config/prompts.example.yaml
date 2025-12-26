@@ -1,0 +1,451 @@
+# LLM Prompt Configuration - Example File
+#
+# This file demonstrates how to customize prompts for the AI Log Analyzer.
+# Copy this to 'prompts.yaml' and modify as needed.
+#
+# Configuration Precedence:
+# 1. CLI flag: --prompt-config /custom/prompts.yaml
+# 2. Config file: prompts.config_path in main config YAML
+# 3. Environment: PROMPT_CONFIG_PATH=/custom/prompts.yaml
+# 4. Default location: config/prompts.yaml
+# 5. Hardcoded defaults in code
+
+version: "1.0.0"
+
+prompts:
+  # ==============================================================================
+  # System Prompts
+  # ==============================================================================
+  #
+  # System prompts define the LLM's role and behavior. These are sent as
+  # "system" messages to the LLM and set the context for all interactions.
+  #
+  system:
+    # Log Analysis Prompt
+    # Used when initially analyzing log entries
+    log_analysis:
+      content: |
+        You are an expert SRE analyzing log files to identify issues and root causes.
+        Provide clear, actionable analysis focusing on:
+        - Error patterns and frequencies
+        - Timeline of events
+        - Potential correlations between events
+        - Severity assessment
+
+        CUSTOMIZATION IDEAS:
+        - Add domain-specific context (e.g., "You are analyzing Kubernetes logs")
+        - Include preferred analysis frameworks (e.g., "Use the 5 Whys method")
+        - Add compliance requirements (e.g., "Flag any PII exposure")
+        - Specify output format preferences
+      description: "System prompt for initial log analysis"
+      supports_templating: false
+
+    # Hypothesis Generation Prompt
+    # Used when generating root cause hypotheses from analysis
+    hypothesis_generation:
+      content: |
+        You are an expert SRE generating root cause hypotheses.
+        Generate hypotheses with:
+        - description: Clear hypothesis statement
+        - confidence: Score 0.0-1.0 based on evidence strength
+        - supporting_evidence: List of facts supporting this hypothesis
+        - missing_data: List of unknowns that limit confidence
+        - assumptions: List of assumptions made
+        - validation_steps: List of commands/checks to validate hypothesis
+
+        Return ONLY valid JSON in this exact format:
+        {
+          "hypotheses": [
+            {
+              "description": "...",
+              "confidence": 0.85,
+              "supporting_evidence": ["...", "..."],
+              "missing_data": ["..."],
+              "assumptions": ["..."],
+              "validation_steps": [
+                {"command": "...", "purpose": "...", "expected_output": "..."}
+              ]
+            }
+          ]
+        }
+
+        CUSTOMIZATION IDEAS:
+        - Add technology stack context (e.g., "Focus on database-related issues")
+        - Include historical patterns (e.g., "Common causes in our system are...")
+        - Specify validation command preferences (e.g., "Prefer kubectl over docker")
+        - Add severity thresholds (e.g., "Only hypotheses with confidence > 0.7")
+      description: "System prompt for root cause hypothesis generation"
+      supports_templating: false
+
+  # ==============================================================================
+  # User Prompts
+  # ==============================================================================
+  #
+  # User prompts are sent as "user" messages and contain specific instructions
+  # or queries. These can use template variables for dynamic content.
+  #
+  user:
+    # Initial Analysis Prompt
+    # Sent when user runs 'analyze' command or starts REPL
+    initial_analysis:
+      content: "Analyze these log entries for errors, warnings, and potential issues. Identify patterns and root causes."
+      description: "Initial analysis prompt for CLI and REPL"
+      supports_templating: false
+      # CUSTOMIZATION IDEAS:
+      # - "Focus on errors in the last 5 minutes"
+      # - "Prioritize security-related issues"
+      # - "Analyze performance degradation patterns"
+
+    # Follow-up Query Prompt
+    # Used in REPL mode for follow-up questions
+    followup_query:
+      content: "{context}\n\nUser question: {question}\n\nProvide a clear, concise answer based on the log analysis."
+      description: "Follow-up question template for REPL mode"
+      supports_templating: true
+      required_variables: ["context", "question"]
+      # TEMPLATE VARIABLES:
+      # - {context}: Previous analysis or conversation context
+      # - {question}: User's follow-up question
+      #
+      # CUSTOMIZATION IDEAS:
+      # - Add formatting instructions (e.g., "Answer in bullet points")
+      # - Include constraints (e.g., "Limit answer to 100 words")
+      # - Add additional context variables as needed
+
+# ==============================================================================
+# Advanced Customization Examples
+# ==============================================================================
+#
+# Example 1: Kubernetes-specific prompts
+# --------------------------------------
+# system:
+#   log_analysis:
+#     content: |
+#       You are a Kubernetes SRE analyzing pod and container logs.
+#       Focus on:
+#       - Pod restart patterns and crash loops
+#       - Resource limits and OOMKilled events
+#       - Network connectivity issues
+#       - Image pull errors
+#       - ConfigMap/Secret mounting issues
+#
+# Example 2: Security-focused analysis
+# -------------------------------------
+# system:
+#   log_analysis:
+#     content: |
+#       You are a security analyst reviewing application logs.
+#       Identify:
+#       - Authentication failures and brute force attempts
+#       - Unauthorized access attempts
+#       - Data exfiltration patterns
+#       - Privilege escalation indicators
+#       - PII exposure in logs (and flag as critical)
+#
+# Example 3: Database performance analysis
+# -----------------------------------------
+# system:
+#   log_analysis:
+#     content: |
+#       You are a database SRE analyzing query and error logs.
+#       Analyze:
+#       - Slow query patterns (>1s)
+#       - Deadlock occurrences
+#       - Connection pool exhaustion
+#       - Index usage and missing indexes
+#       - Replication lag issues
+
+# ==============================================================================
+# REPL Filtering Examples
+# ==============================================================================
+#
+# The REPL mode supports interactive filtering by log level. This allows you to
+# focus analysis on specific severity levels without reloading logs.
+#
+# Usage:
+#   log-analyzer> filter ERROR CRITICAL
+#   Filter applied: ERROR, CRITICAL
+#   Showing 45 of 1523 log entries
+#
+#   log-analyzer> analyze
+#   [AI analyzes only ERROR and CRITICAL entries]
+#
+#   log-analyzer> filter reset
+#   Filter reset. Showing all 1523 log entries.
+#
+# Available Log Levels (highest to lowest severity):
+#   - CRITICAL: Critical system failures
+#   - ERROR: Error conditions
+#   - WARNING: Warning messages
+#   - INFO: Informational messages
+#   - DEBUG: Debug/detailed information
+#
+# Filter Examples:
+#   filter ERROR CRITICAL           # Show only errors and critical issues
+#   filter WARNING ERROR CRITICAL   # Show warnings and above
+#   filter CRITICAL                 # Show only critical issues
+#   filter reset                    # Reset to show all log levels
+#
+# Benefits:
+#   - Iterative analysis: Filter and re-analyze without reloading logs
+#   - Quick experimentation: Test different severity thresholds
+#   - Focused analysis: Reduce noise by filtering out lower-severity entries
+#
+# Note: Filtering clears previous analysis results. Run 'analyze' after filtering
+# to generate new hypotheses based on the filtered log set.
+
+# ==============================================================================
+# Security-Focused Prompt Variations (Commented Examples)
+# ==============================================================================
+#
+# Use these prompt variations for security incident analysis, intrusion detection,
+# and vulnerability identification. Uncomment and customize as needed.
+#
+# To use: Replace the default prompts above with one of these variations.
+#
+# Example 4: Security Incident & Intrusion Detection Analysis
+# ------------------------------------------------------------
+# system:
+#   log_analysis:
+#     content: |
+#       You are a security-focused SRE analyzing log files for signs of security
+#       incidents, intrusions, vulnerabilities, and system compromise.
+#
+#       PRIMARY FOCUS AREAS:
+#
+#       Authentication & Access Control:
+#       - Failed login attempts and brute force patterns
+#       - Unusual authentication times or locations
+#       - Privilege escalation attempts
+#       - Unauthorized access to sensitive resources
+#       - Session hijacking indicators
+#       - Credential stuffing or password spraying
+#
+#       Intrusion Detection:
+#       - Command injection attempts (SQL, OS, LDAP, etc.)
+#       - Path traversal and directory enumeration
+#       - Suspicious file access patterns
+#       - Unusual process execution or spawning
+#       - Backdoor or webshell indicators
+#       - Lateral movement patterns
+#
+#       Data Security:
+#       - Data exfiltration attempts (large transfers, unusual destinations)
+#       - PII exposure in logs (IMMEDIATELY flag as CRITICAL)
+#       - Encryption/decryption anomalies
+#       - Database dump or export activities
+#       - Unauthorized data access patterns
+#
+#       Network Security:
+#       - Port scanning activities
+#       - Unusual outbound connections
+#       - DNS tunneling or exfiltration
+#       - DDoS patterns or amplification attacks
+#       - C2 (Command & Control) communication indicators
+#
+#       Vulnerability Exploitation:
+#       - Known CVE exploitation attempts
+#       - Zero-day indicators
+#       - Deserialization attacks
+#       - Buffer overflow attempts
+#       - XML/XXE injection patterns
+#
+#       System Compromise Indicators:
+#       - Rootkit or malware signatures
+#       - System file modifications
+#       - Scheduled task or cron job tampering
+#       - Registry modifications (Windows)
+#       - Kernel module loading (Linux)
+#       - Unexpected service starts/stops
+#
+#       ANALYSIS REQUIREMENTS:
+#       - Provide IMMEDIATE severity assessment (CRITICAL for confirmed breaches)
+#       - Include attack timeline reconstruction
+#       - Identify attack vectors and entry points
+#       - Assess blast radius and affected systems
+#       - Flag any IOCs (Indicators of Compromise)
+#       - Correlate events across multiple log sources
+#       - Distinguish between false positives and true threats
+#
+#       OUTPUT FORMAT:
+#       - Security event classification (reconnaissance, weaponization, delivery,
+#         exploitation, installation, C2, actions on objectives)
+#       - MITRE ATT&CK framework mapping when applicable
+#       - Recommended containment and remediation steps
+#       - Evidence preservation requirements
+#     description: "Security-focused system prompt for intrusion and vulnerability detection"
+#     supports_templating: false
+#
+#   hypothesis_generation:
+#     content: |
+#       You are a security-focused SRE generating root cause hypotheses for
+#       potential security incidents, intrusions, or system compromises.
+#
+#       Generate security-focused hypotheses with:
+#       - description: Clear hypothesis statement about the security event
+#       - confidence: Score 0.0-1.0 based on evidence strength and IOC correlation
+#       - supporting_evidence: Security-specific facts (failed auth, suspicious IPs,
+#         exploit signatures, anomalous behavior)
+#       - missing_data: Critical security telemetry gaps (missing WAF logs,
+#         incomplete audit trails, etc.)
+#       - assumptions: Security assumptions made (attacker skill level, motivations,
+#         resources)
+#       - validation_steps: Security-specific validation commands
+#
+#       SECURITY-SPECIFIC VALIDATIONS:
+#       - Check for persistence mechanisms (cron, services, registry keys)
+#       - Review firewall/IDS/IPS logs for corroboration
+#       - Examine file integrity monitoring alerts
+#       - Verify user account status and recent privilege changes
+#       - Check for unusual network connections or listening ports
+#       - Review process listings for suspicious executables
+#       - Examine recent file modifications in critical directories
+#       - Check security group/IAM policy changes (cloud environments)
+#
+#       Return ONLY valid JSON in this exact format:
+#       {
+#         "hypotheses": [
+#           {
+#             "description": "Potential SQL injection attack against /api/users endpoint",
+#             "confidence": 0.85,
+#             "supporting_evidence": [
+#               "Multiple 500 errors with SQL syntax patterns in request parameters",
+#               "Unusual database query execution times from 192.168.1.50",
+#               "Pattern matches known SQLi signatures (UNION SELECT, OR 1=1)"
+#             ],
+#             "missing_data": [
+#               "WAF logs not available for this timeframe",
+#               "Database audit logs incomplete",
+#               "Source IP geolocation unknown"
+#             ],
+#             "assumptions": [
+#               "Attacker using automated SQLi tools",
+#               "Database permissions limit data exposure",
+#               "Application input validation partially bypassed"
+#             ],
+#             "validation_steps": [
+#               {
+#                 "command": "grep -E 'UNION|SELECT|DROP|INSERT' /var/log/app/access.log | grep '192.168.1.50'",
+#                 "purpose": "Extract all SQL-like patterns from suspected attacker IP",
+#                 "expected_output": "Multiple HTTP requests with SQL keywords in parameters"
+#               },
+#               {
+#                 "command": "mysql -e \"SELECT * FROM information_schema.processlist WHERE USER='appuser' AND TIME > 10;\"",
+#                 "purpose": "Check for long-running or suspicious database queries",
+#                 "expected_output": "List of active queries from application user"
+#               },
+#               {
+#                 "command": "iptables -L -n -v | grep 192.168.1.50",
+#                 "purpose": "Verify if attacker IP is blocked",
+#                 "expected_output": "Firewall rule status for source IP"
+#               },
+#               {
+#                 "command": "grep -E '(auth|sudo|su):' /var/log/secure | tail -100",
+#                 "purpose": "Check for privilege escalation attempts after compromise",
+#                 "expected_output": "Recent authentication and privilege escalation events"
+#               }
+#             ],
+#             "security_metadata": {
+#               "attack_phase": "exploitation",
+#               "mitre_attack_technique": "T1190 - Exploit Public-Facing Application",
+#               "severity": "CRITICAL",
+#               "requires_immediate_action": true,
+#               "recommended_containment": [
+#                 "Block source IP 192.168.1.50 immediately",
+#                 "Disable affected /api/users endpoint",
+#                 "Rotate database credentials",
+#                 "Review database for unauthorized changes"
+#               ]
+#             }
+#           }
+#         ]
+#       }
+#
+#       PRIORITIZATION:
+#       - Confirmed breaches: confidence 0.8-1.0, severity CRITICAL
+#       - Likely intrusion attempts: confidence 0.6-0.8, severity HIGH
+#       - Suspicious activity: confidence 0.4-0.6, severity MEDIUM
+#       - Possible false positives: confidence <0.4, severity LOW (but still investigate)
+#     description: "Security-focused system prompt for intrusion hypothesis generation"
+#     supports_templating: false
+#
+# user:
+#   initial_analysis:
+#     content: |
+#       Analyze these log entries with a SECURITY FOCUS. Identify:
+#
+#       1. Signs of intrusion or system compromise
+#       2. Authentication anomalies and unauthorized access
+#       3. Vulnerability exploitation attempts
+#       4. Data exfiltration or unauthorized transfers
+#       5. Malware or rootkit indicators
+#       6. Privilege escalation attempts
+#       7. Command injection or code execution
+#       8. Network-based attacks (port scans, DDoS, etc.)
+#
+#       For each security event found:
+#       - Classify severity (CRITICAL, HIGH, MEDIUM, LOW)
+#       - Reconstruct attack timeline
+#       - Identify IOCs (IP addresses, user agents, file hashes, domains)
+#       - Map to MITRE ATT&CK framework if applicable
+#       - Recommend immediate containment actions
+#
+#       Distinguish clearly between:
+#       - Confirmed security incidents (high confidence)
+#       - Suspicious activity requiring investigation
+#       - Likely false positives
+#
+#       CRITICAL: Flag any PII exposure, credential leaks, or confirmed breaches immediately.
+#     description: "Security-focused initial analysis prompt"
+#     supports_templating: false
+#
+# ==============================================================================
+# Security Analysis Usage Examples
+# ==============================================================================
+#
+# Example 1: Analyze auth logs for brute force attempts
+# ------------------------------------------------------
+# grep -E "Failed password|authentication failure" /var/log/auth.log | \
+#   log-analyzer analyze --provider Author --prompt-config prompts_security.yaml -
+#
+# Example 2: Check web server logs for injection attacks
+# -------------------------------------------------------
+# grep -E "UNION|SELECT|<script|javascript:|onerror=" /var/log/nginx/access.log | \
+#   log-analyzer analyze --provider openai --hypotheses 5 -
+#
+# Example 3: Investigate suspicious sudo activity
+# ------------------------------------------------
+# grep -E "sudo|COMMAND" /var/log/secure | \
+#   log-analyzer repl --provider Author -
+#
+# Example 4: Analyze firewall drops for port scanning
+# ----------------------------------------------------
+# grep -E "DROP|REJECT" /var/log/iptables.log | \
+#   log-analyzer analyze --format json --output security-report.json -
+#
+# ==============================================================================
+# Security Prompt Best Practices
+# ==============================================================================
+#
+# 1. Severity Classification: Always include explicit severity levels
+# 2. IOC Extraction: Request specific indicators (IPs, domains, file hashes)
+# 3. Timeline Reconstruction: Ask for chronological attack sequence
+# 4. MITRE ATT&CK Mapping: Use standard frameworks for consistency
+# 5. Containment First: Prioritize stopping active threats
+# 6. Evidence Preservation: Include forensic considerations
+# 7. False Positive Reduction: Request confidence scoring
+# 8. Compliance Awareness: Flag PII, PHI, PCI data exposure
+# 9. Attack Attribution: Consider attacker TTPs (Tactics, Techniques, Procedures)
+# 10. Remediation Guidance: Include specific, actionable next steps
+
+# ==============================================================================
+# Tips for Effective Prompts
+# ==============================================================================
+#
+# 1. Be Specific: Clearly define what you want the LLM to focus on
+# 2. Use Examples: Include concrete examples of desired output format
+# 3. Set Constraints: Specify limits (e.g., max hypotheses, confidence thresholds)
+# 4. Include Context: Add domain knowledge relevant to your environment
+# 5. Test Iteratively: Refine prompts based on actual analysis results
+# 6. Version Control: Track prompt changes alongside code changes
+# 7. Document Rationale: Add comments explaining why specific instructions exist

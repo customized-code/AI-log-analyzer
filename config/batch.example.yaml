@@ -1,0 +1,266 @@
+# Copyright 2025 Roy Kim - Customized Code
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# =============================================================================
+# AI Log Analyzer - Batch Configuration Example
+# =============================================================================
+#
+# This file demonstrates all supported batch configuration options for the
+# AI Log Analyzer. Use this as a template for creating your own batch analysis
+# configurations.
+#
+# Usage:
+#   log-analyzer batch /path/to/config.yaml
+#
+# For complete documentation, see: BATCH_CONFIG.md
+#
+
+# =============================================================================
+# LLM Provider Configuration (REQUIRED)
+# =============================================================================
+#
+# Model Selection:
+#   The AI Log Analyzer uses config/llm_models.yaml for model configuration.
+#   You can:
+#   - Omit 'model' to use the default for your provider
+#   - Specify 'model' explicitly to override the default
+#   - Set LLM_MODEL_CONFIG_PATH env var to use a custom model config file
+#
+# See config/llm_models.yaml for:
+#   - Available models per provider
+#   - Default models (e.g., gpt-4o for OpenAI, Author-3-5-sonnet-20241022 for Author)
+#   - Model capabilities (context window, max tokens, etc.)
+#   - Recommended models for different use cases
+#
+llm:
+  # Provider selection (REQUIRED)
+  # Supported values: 'openai' | 'Author'
+  provider: openai
+
+  # API Key Configuration (REQUIRED)
+  # SECURITY: Do NOT store API keys in this file.
+  # Use environment variables via .env file:
+  #   OPENAI_API_KEY=sk-proj-...
+  #   Author_API_KEY=sk-ant-...
+  # CLI override: log-analyzer batch config.yaml --api-key <key>
+  # See .env.example for complete setup
+
+  # Model identifier (OPTIONAL)
+  # If not specified, uses default model from config/llm_models.yaml
+  # Examples:
+  #   - OpenAI: gpt-4o (default), gpt-4-turbo, o1-preview, o1-mini
+  #   - Author: Author-3-5-sonnet-20241022 (default), Author-opus-4-5-20251101
+  # model: gpt-4o  # Uncomment to override default
+
+  # Temperature controls randomness (0.0-2.0)
+  # 0.0 = Deterministic (recommended for log analysis)
+  # 1.0 = Balanced creativity
+  # 2.0 = Maximum creativity
+  # Default: 0.0
+  temperature: 0.0
+
+  # Maximum tokens in the response
+  # Default: 4000
+  max_tokens: 4000
+
+  # API request timeout in seconds
+  # Default: 60
+  timeout: 60
+
+# =============================================================================
+# Log Sources Configuration (REQUIRED)
+# =============================================================================
+logs:
+  sources:
+    # -------------------------------------------------------------------------
+    # Example 1: Local log file with regex filter
+    # -------------------------------------------------------------------------
+    - name: application-logs
+      type: local  # Optional - auto-detected from path
+      path: /var/log/app/application.log
+      filters:
+        - type: regex
+          include_patterns:
+            - ERROR
+            - CRITICAL
+          exclude_patterns:
+            - "DEBUG.*test"
+
+    # -------------------------------------------------------------------------
+    # Example 2: Remote log via SSH with command filter
+    # -------------------------------------------------------------------------
+    - name: web-server-logs
+      path: ssh://ansible@web01.example.com/var/log/nginx/access.log
+      filters:
+        - type: command
+          command: grep "404\|500\|502"
+
+    # -------------------------------------------------------------------------
+    # Example 3: Remote log with sudo and timestamp filter
+    # -------------------------------------------------------------------------
+    - name: system-logs
+      path: ssh://ansible@web01.example.com/var/log/syslog?sudo=true
+      filters:
+        - type: timestamp
+          start_time: "2025-01-15 10:00:00"
+          end_time: "2025-01-15 12:00:00"
+          format: "%Y-%m-%d %H:%M:%S"
+
+    # -------------------------------------------------------------------------
+    # Example 4: SSH with custom port and line range filter
+    # -------------------------------------------------------------------------
+    - name: db-logs
+      path: ssh://dbadmin@db01.example.com:2222/var/log/postgresql/postgresql.log?sudo=true
+      filters:
+        - type: line_range
+          first_n: 1000
+
+    # -------------------------------------------------------------------------
+    # Example 5: Gzip-compressed log file with multiple filters
+    # -------------------------------------------------------------------------
+    - name: archived-logs
+      path: /var/log/app/application.log.gz
+      filters:
+        - type: regex
+          include_patterns:
+            - ERROR
+        - type: line_range
+          last_n: 500
+
+    # -------------------------------------------------------------------------
+    # Example 6: Local file without filters (backward compatibility)
+    # -------------------------------------------------------------------------
+    - name: raw-logs
+      path: /var/log/app/raw.log
+
+# =============================================================================
+# Analysis Settings (Optional)
+# =============================================================================
+analysis:
+  # Number of root cause hypotheses to generate (1-10)
+  # Default: 3
+  hypothesis_count: 5
+
+  # Minimum confidence threshold for hypotheses (0.0-1.0)
+  # Hypotheses below this threshold will be filtered out
+  # Default: 0.5
+  confidence_threshold: 0.6
+
+  # Maximum number of log lines to analyze per source
+  # Default: 10000
+  max_log_lines: 10000
+
+  # Whether to include timestamps in the analysis
+  # Default: true
+  include_timestamps: true
+
+# =============================================================================
+# Output Configuration (Optional)
+# =============================================================================
+output:
+  # Output format
+  # Supported values: 'text' | 'json' | 'csv'
+  # Default: 'text'
+  format: json
+
+  # Output file path
+  # If not specified, output goes to stdout
+  # Default: None (stdout)
+  output_file: /path/to/output.json
+
+  # Use color in text output
+  # Only applicable when format is 'text'
+  # Default: true
+  use_color: true
+
+  # Verbose output
+  # Default: false
+  verbose: false
+
+# =============================================================================
+# Log Filtering (Optional)
+# =============================================================================
+#
+# Filters can be applied to any log source to pre-process logs before analysis.
+# Filters are applied in the order specified and are composable.
+#
+# Supported Filter Types:
+#
+# 1. REGEX FILTER - Pattern-based filtering
+#    - type: regex
+#      include_patterns:  # Only include lines matching these patterns
+#        - "ERROR"
+#        - "CRITICAL"
+#      exclude_patterns:  # Exclude lines matching these patterns
+#        - "DEBUG.*test"
+#
+# 2. COMMAND FILTER - Shell command filtering (SSH sources only)
+#    - type: command
+#      command: grep "ERROR\|WARN"  # Injected into SSH pipeline
+#
+# 3. TIMESTAMP FILTER - Time range filtering
+#    - type: timestamp
+#      start_time: "2025-01-15 10:00:00"  # ISO format or custom
+#      end_time: "2025-01-15 12:00:00"
+#      format: "%Y-%m-%d %H:%M:%S"  # strptime format (optional)
+#
+# 4. LINE RANGE FILTER - Limit log lines
+#    - type: line_range
+#      first_n: 1000  # Take first N lines
+#      # OR
+#      last_n: 500   # Take last N lines
+#
+# Filter Application Order:
+# - For local files: All filters applied to raw lines before parsing
+# - For SSH sources:
+#   - CommandFilters injected into SSH pipeline
+#   - Other filters applied to output after SSH command
+#
+# Multiple Filters Example:
+#   filters:
+#     - type: regex
+#       include_patterns:
+#         - ERROR
+#     - type: line_range
+#       first_n: 1000
+#
+# For complete filter documentation, see BATCH_CONFIG.md
+
+# =============================================================================
+# Environment Variables for SSH Sources
+# =============================================================================
+#
+# When using SSH sources, configure these environment variables:
+#
+# SSH Key Path (optional):
+#   export SSH_KEY_PATH=/path/to/your/ssh/key
+#   Default: ~/.ssh/id_rsa
+#
+# SSH Username (optional):
+#   export SSH_USERNAME=your-default-user
+#   Default: ubuntu
+#
+# SSH Timeout (optional):
+#   export SSH_TIMEOUT=30
+#   Default: 30 seconds
+#
+# Sudo Password - Host-specific (for sources with ?sudo=true):
+#   export SSH_SUDO_PASSWORD_WEB01=your-password
+#   Note: Hostname is normalized (uppercase, dashes -> underscores, no domain)
+#   Example: web-server-01.example.com -> WEB_SERVER_01
+#
+# Sudo Password - Default fallback:
+#   export SSH_SUDO_PASSWORD_DEFAULT=your-default-password
+#
+# For more details, see BATCH_CONFIG.md

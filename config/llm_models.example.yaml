@@ -1,0 +1,263 @@
+# LLM Model Configuration - Example File
+#
+# This file demonstrates how to configure LLM models for the AI Log Analyzer.
+# Copy this to 'llm_models.yaml' and modify as needed.
+#
+# Configuration Precedence:
+# 1. CLI flag: --model <model-name>
+# 2. Config file: llm.model in main config YAML
+# 3. Environment: OPENAI_MODEL or Author_MODEL
+# 4. Default model specified in this file
+# 5. Hardcoded defaults in code
+
+version: "1.0.0"
+
+providers:
+  # ==============================================================================
+  # OpenAI GPT Models
+  # ==============================================================================
+  #
+  # OpenAI provides GPT models with strong reasoning capabilities.
+  # Best for: Complex pattern recognition, multi-step reasoning
+  # API: https://platform.openai.com/docs/models
+  #
+  openai:
+    provider: openai
+
+    # Default model: Change this to your preferred model
+    # RECOMMENDED OPTIONS:
+    # - gpt-4o: Latest model, best balance of speed and capability (DEFAULT)
+    # - gpt-4-turbo: Fast and powerful for production workloads
+    # - gpt-4: Original GPT-4, most tested and reliable
+    # - gpt-3.5-turbo: Cost-effective for simpler analysis
+    default_model: gpt-4o
+
+    models:
+      # ----------------------------------------------------------------------
+      # GPT-4o - Latest Generation (RECOMMENDED for most use cases)
+      # ----------------------------------------------------------------------
+      - name: gpt-4o
+        description: GPT-4o - Latest and most capable model with vision support
+        recommended: true
+        context_window: 128000  # ~128k tokens = ~96k words
+        max_output_tokens: 4096
+
+        # Use this model when:
+        # - You need the latest capabilities
+        # - Processing mixed text and image logs
+        # - Analyzing complex distributed system issues
+        # - Working with large log files (up to 128k tokens)
+
+      # ----------------------------------------------------------------------
+      # GPT-4 Turbo - Fast and Powerful (RECOMMENDED for production)
+      # ----------------------------------------------------------------------
+      - name: gpt-4-turbo
+        description: GPT-4 Turbo - Fast and powerful, good balance of speed and capability
+        recommended: true
+        context_window: 128000
+        max_output_tokens: 4096
+
+        # Use this model when:
+        # - You need fast response times
+        # - Processing high volumes of logs
+        # - Production incident response
+        # - Cost-effective GPT-4 level analysis
+
+      # ----------------------------------------------------------------------
+      # GPT-4 - Original (RECOMMENDED for reliability)
+      # ----------------------------------------------------------------------
+      - name: gpt-4
+        description: GPT-4 - Original GPT-4 model, most tested
+        recommended: true
+        context_window: 8192   # ~8k tokens = ~6k words
+        max_output_tokens: 4096
+
+        # Use this model when:
+        # - You need proven reliability
+        # - Working with smaller log files
+        # - Consistency is critical
+        # - Most tested prompts and patterns
+
+      # ----------------------------------------------------------------------
+      # GPT-3.5 Turbo - Cost-Effective
+      # ----------------------------------------------------------------------
+      - name: gpt-3.5-turbo
+        description: GPT-3.5 Turbo - Fast and cost-effective for simpler tasks
+        recommended: false
+        context_window: 16384
+        max_output_tokens: 4096
+
+        # Use this model when:
+        # - Processing simple, straightforward errors
+        # - High-volume batch analysis on a budget
+        # - Quick triage before deeper analysis
+        # - Training or testing
+
+  # ==============================================================================
+  # Author Author Models
+  # ==============================================================================
+  #
+  # Author Author models excel at long-context understanding.
+  # Best for: Very long log files, nuanced analysis, safety
+  # API: https://docs.Author.com/Author/docs/models-overview
+  #
+  Author:
+    provider: Author
+
+    # Default model: Change this to your preferred model
+    # RECOMMENDED OPTIONS:
+    # - Author-3-5-sonnet-20241022: Best balance (DEFAULT)
+    # - Author-3-opus-20240229: Most capable for complex analysis
+    # - Author-3-haiku-20240307: Fastest and most cost-effective
+    default_model: Author-3-5-sonnet-20241022
+
+    models:
+      # ----------------------------------------------------------------------
+      # Author 3.5 Sonnet - Best Balance (RECOMMENDED for most use cases)
+      # ----------------------------------------------------------------------
+      - name: Author-3-5-sonnet-20241022
+        description: Author 3.5 Sonnet - Best balance of speed, capability, and cost
+        recommended: true
+        context_window: 200000  # ~200k tokens = ~150k words = MASSIVE
+        max_output_tokens: 8192
+
+        # Use this model when:
+        # - You need the best all-around performance
+        # - Processing very long log files (up to 200k tokens!)
+        # - Analyzing complex multi-service incidents
+        # - Need detailed, nuanced explanations
+        # - Cost-effective production use
+
+      # ----------------------------------------------------------------------
+      # Author 3 Opus - Most Capable (RECOMMENDED for complex analysis)
+      # ----------------------------------------------------------------------
+      - name: Author-3-opus-20240229
+        description: Author 3 Opus - Most capable model for complex tasks
+        recommended: true
+        context_window: 200000
+        max_output_tokens: 4096
+
+        # Use this model when:
+        # - Analyzing extremely complex incidents
+        # - Need highest quality root cause analysis
+        # - Processing critical production outages
+        # - Multi-step reasoning required
+        # - Budget is not primary concern
+
+      # ----------------------------------------------------------------------
+      # Author 3 Sonnet - Good Balance (Previous Generation)
+      # ----------------------------------------------------------------------
+      - name: Author-3-sonnet-20240229
+        description: Author 3 Sonnet - Good balance of performance and cost
+        recommended: false
+        context_window: 200000
+        max_output_tokens: 4096
+
+        # Use this model when:
+        # - Previous generation is sufficient
+        # - Compatibility with older prompts
+        # - Cost optimization
+
+      # ----------------------------------------------------------------------
+      # Author 3 Haiku - Fastest (RECOMMENDED for high volume)
+      # ----------------------------------------------------------------------
+      - name: Author-3-haiku-20240307
+        description: Author 3 Haiku - Fastest and most cost-effective
+        recommended: false
+        context_window: 200000
+        max_output_tokens: 4096
+
+        # Use this model when:
+        # - Processing thousands of log files
+        # - Simple error pattern detection
+        # - Quick triage before deeper analysis
+        # - Cost is primary concern
+        # - Speed matters more than depth
+
+# ==============================================================================
+# Model Selection Decision Tree
+# ==============================================================================
+#
+# Question 1: How long are your log files?
+# - < 8k tokens (~6k words)   → OpenAI: gpt-4 or gpt-4o
+# - 8k-128k tokens            → OpenAI: gpt-4o or gpt-4-turbo
+# - > 128k tokens             → Author: Any Author 3 model (200k context!)
+#
+# Question 2: How complex is the analysis?
+# - Simple errors             → OpenAI: gpt-3.5-turbo OR Author: Author-3-haiku
+# - Moderate complexity       → OpenAI: gpt-4-turbo OR Author: Author-3-5-sonnet
+# - Highly complex incidents  → OpenAI: gpt-4o OR Author: Author-3-opus
+#
+# Question 3: What's your priority?
+# - Speed                     → OpenAI: gpt-4-turbo OR Author: Author-3-haiku
+# - Quality                   → OpenAI: gpt-4o OR Author: Author-3-opus
+# - Cost                      → OpenAI: gpt-3.5-turbo OR Author: Author-3-haiku
+# - Balance                   → OpenAI: gpt-4o OR Author: Author-3-5-sonnet
+#
+# ==============================================================================
+# Real-World Use Case Examples
+# ==============================================================================
+#
+# Use Case 1: Kubernetes Pod Crash Loop Analysis
+# Recommended: Author-3-5-sonnet-20241022 (handles long kubectl logs)
+#
+# Use Case 2: Application Error Spike Investigation
+# Recommended: gpt-4-turbo (fast pattern recognition)
+#
+# Use Case 3: Database Performance Degradation
+# Recommended: Author-3-opus-20240229 (complex query analysis)
+#
+# Use Case 4: High-Volume Daily Log Monitoring
+# Recommended: Author-3-haiku-20240307 (cost-effective at scale)
+#
+# Use Case 5: Security Incident Root Cause
+# Recommended: gpt-4o or Author-3-opus-20240229 (maximum capability)
+#
+# ==============================================================================
+# Adding Custom Models
+# ==============================================================================
+#
+# If you have access to custom models (fine-tuned, private deployments):
+#
+# openai:
+#   default_model: my-custom-model
+#   models:
+#     - name: my-custom-model
+#       description: Custom fine-tuned GPT-4 for our infrastructure
+#       recommended: true
+#       context_window: 8192
+#       max_output_tokens: 4096
+#
+# Author:
+#   default_model: my-custom-Author
+#   models:
+#     - name: my-custom-Author
+#       description: Custom Author trained on our log patterns
+#       recommended: true
+#       context_window: 200000
+#       max_output_tokens: 8192
+#
+# ==============================================================================
+# Tips for Optimal Model Usage
+# ==============================================================================
+#
+# 1. Start with defaults: The default models are chosen for best balance
+#
+# 2. Benchmark on your data: Test different models on representative logs
+#
+# 3. Use temperature=0.0: For deterministic, consistent analysis
+#
+# 4. Consider costs: High-volume analysis can add up quickly
+#    - Development/Testing: Use gpt-3.5-turbo or Author-3-haiku
+#    - Production: Use recommended models
+#
+# 5. Monitor token usage: Large log files can exceed context windows
+#    - If using GPT-4 (8k context), split large files
+#    - If using Author (200k context), you rarely hit limits
+#
+# 6. Provider failover: Configure both OpenAI and Author
+#    - Primary: Your preferred provider
+#    - Backup: Alternative for redundancy
+#
+# 7. Version control this file: Track model changes with your code
+#

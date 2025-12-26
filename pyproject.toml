@@ -1,0 +1,92 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-log-analyzer"
+version = "0.1.0"
+description = "Production-quality CLI tool for AI-driven log analysis, incident triage, and root cause hypothesis generation"
+readme = "README.md"
+license = {text = "Apache-2.0"}
+authors = [
+    {name = "Roy Kim", email = "noreply@example.com"}
+]
+requires-python = ">=3.8.1"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Logging",
+    "Topic :: System :: Monitoring",
+]
+keywords = ["log-analysis", "sre", "ai", "llm", "incident-response"]
+
+dependencies = [
+    "langchain>=0.1.0",
+    "langchain-openai>=0.0.5",
+    "langchain-Author>=0.1.0",
+    "openai>=1.0.0",
+    "Author>=0.18.0",
+    "click>=8.1.7",
+    "pydantic>=2.0.0",
+    "PyYAML>=6.0",
+    "python-dotenv>=1.0.0",
+    "paramiko>=3.3.0",
+    "rich>=13.5.0",
+    "tiktoken>=0.5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "pytest-mock>=3.11.0",
+    "black>=23.7.0",
+    "isort>=5.12.0",
+    "flake8>=6.1.0",
+    "mypy>=1.5.0",
+]
+
+[project.scripts]
+log-analyzer = "log_analyzer.cli:main"
+ssh-sudo = "log_analyzer.cli.ssh_sudo:main"
+
+[project.urls]
+Homepage = "https://github.com/yourusername/ai-log-analyzer"
+Documentation = "https://github.com/yourusername/ai-log-analyzer/blob/main/README.md"
+Repository = "https://github.com/yourusername/ai-log-analyzer"
+Issues = "https://github.com/yourusername/ai-log-analyzer/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+log_analyzer = ["py.typed"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"
+addopts = "-v --cov=src/log_analyzer --cov-report=html --cov-report=term"
+
+[tool.black]
+line-length = 100
+target-version = ['py38']
+
+[tool.isort]
+profile = "black"
+line_length = 100
+
+[tool.mypy]
+python_version = "3.8"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true

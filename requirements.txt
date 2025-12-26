@@ -1,0 +1,36 @@
+# AI Log Analyzer - Production Dependencies
+# Python 3.11+ required
+#
+# NOTE: This project uses pyproject.toml as the source of truth for dependencies.
+# This file is maintained for backward compatibility with tools that expect requirements.txt.
+# For installation, use: pip install -e .
+
+# LLM Integration
+langchain>=0.1.0
+langchain-openai>=0.0.5
+langchain-Author>=0.1.0
+langchain-community>=0.0.20
+
+# LLM Provider SDKs
+openai>=1.0.0
+Author>=0.4.0
+
+# Configuration & Environment
+python-dotenv>=1.0.0
+PyYAML>=6.0
+pydantic>=2.0.0
+
+# Remote Access
+paramiko>=3.3.0
+
+# System Utilities
+psutil>=5.9.0
+
+# Output Formatting
+rich>=13.5.0
+
+# CLI (optional for REPL mode)
+click>=8.1.7
+
+# Cryptography (required by paramiko)
+cryptography>=41.0.0
