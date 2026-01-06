@@ -9,7 +9,7 @@ Production-quality CLI tool for AI-driven log analysis, incident triage, and roo
 
 ### Current (v0.1.0)
 
-- **AI-Powered Analysis**: Leverage OpenAI GPT-4 or Author Author for intelligent log analysis
+- **AI-Powered Analysis**: Leverage OpenAI GPT-4 or Anthropic Sonnet 4.5 for intelligent log analysis
 - **Root Cause Hypothesis**: Generate 3-5 ranked hypotheses with confidence scores, supporting evidence, and validation steps
 - **Multiple Log Sources**: Local files and SSH remote access
 - **Flexible Output**: Human-readable text, JSON, or CSV formats
